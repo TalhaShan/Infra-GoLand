@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"infraWork/internal/config"
 	"infraWork/internal/handlers/students"
+	"infraWork/internal/storage/sqlite"
 	"log"
 	"log/slog"
 	"net/http"
@@ -18,10 +19,16 @@ func main() {
 	//load config
 	cfg := config.MustLoad()
 	//database setup
+	storage, err := sqlite.New(cfg)
+	if err != nil {
+		log.Fatal(err)
+	}
+	slog.Info("Storeage Initalized")
 
 	//server route
 	router := http.NewServeMux()
-	router.HandleFunc("POST /api/students", students.New())
+	router.HandleFunc("POST /api/students", students.New(storage))
+	router.HandleFunc("GET /api/students/{id}", students.GetById(storage))
 	//setup server
 	server := http.Server{
 		Addr:    cfg.Addr,
